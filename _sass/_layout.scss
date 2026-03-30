@@ -27,6 +27,17 @@ body.sticky-bottom-footer {
   padding-bottom: 0;
 }
 
+@media (max-width: 767.98px) {
+  body {
+    padding-bottom: 0;
+  }
+
+  footer.fixed-bottom {
+    position: static;
+    margin-top: 2rem;
+  }
+}
+
 .container {
   max-width: $max-content-width;
 }

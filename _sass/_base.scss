@@ -734,7 +734,7 @@ footer.sticky-bottom {
   }
 
   h2.bibliography {
-    color: var(--global-divider-color);
+    color: var(--global-text-color-light);
     border-top: 1px solid var(--global-divider-color);
     padding-top: 1rem;
     margin-top: 2rem;
@@ -795,6 +795,19 @@ footer.sticky-bottom {
           font-style: normal;
         }
 
+        .publication-annotation {
+          padding: 0 0.25rem;
+          border: 0;
+          background: transparent;
+          color: inherit;
+          cursor: pointer;
+
+          &:focus-visible {
+            outline: 2px solid var(--global-theme-color);
+            outline-offset: 1px;
+          }
+        }
+
         > span.more-authors {
           color: var(--global-text-color-light);
           border-bottom: 1px dashed var(--global-text-color-light);
@@ -808,14 +821,41 @@ footer.sticky-bottom {
       }
 
       .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.375rem;
+
+        .publication-label,
+        a.btn {
+          margin: 0;
+          padding: 0.25rem 0.875rem;
+          border: 1px solid transparent;
+          border-radius: 0.125rem;
+          font-size: 0.75rem;
+          line-height: 1.5;
+        }
+
+        .publication-label {
+          color: white;
+          font-weight: bold;
+
+          &.role {
+            background-color: #167747;
+          }
+
+          &.distinction {
+            background-color: #bf392e;
+          }
+
+          &.highlight-link {
+            background-color: #216da2;
+          }
+        }
+
         a.btn {
           color: var(--global-text-color);
-          border: 1px solid var(--global-text-color);
-          padding-left: 1rem;
-          padding-right: 1rem;
-          padding-top: 0.25rem;
-          padding-bottom: 0.25rem;
-          margin-left: 0;
+          border-color: currentColor;
 
           &:hover {
             color: var(--global-theme-color);
@@ -1387,6 +1427,8 @@ ninja-keys::part(ninja-input-wrapper) {
 
   .popover-body {
     color: var(--global-text-color); // Body text color
+    text-align: justify;
+    hyphens: auto;
   }
 }
 
@@ -1416,7 +1458,7 @@ ninja-keys::part(ninja-input-wrapper) {
 
 // highlight-search-term
 ::highlight(search) {
-  background-color: var(--global-theme-color);
+  background-color: color-mix(in srgb, var(--global-theme-color) 25%, var(--global-bg-color));
   color: var(--global-text-color);
 }
 
