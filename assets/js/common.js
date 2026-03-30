@@ -53,8 +53,17 @@ $(document).ready(function () {
     }
   });
 
-  // trigger popovers
-  $('[data-toggle="popover"]').popover({
-    trigger: "hover",
-  });
+  // Keep annotations accessible on hover, by keyboard and on touch screens.
+  $(".publication-annotation")
+    .popover({ trigger: "hover focus" })
+    .on("click", function () {
+      this.focus(); // A tap does not focus a button in every browser.
+      if (!this.hasAttribute("aria-describedby")) $(this).popover("show");
+    })
+    .on("keydown", function (event) {
+      if (event.key === "Escape") $(this).popover("hide");
+    })
+    .on("shown.bs.popover hidden.bs.popover", function (event) {
+      this.setAttribute("aria-expanded", event.type === "shown");
+    });
 });

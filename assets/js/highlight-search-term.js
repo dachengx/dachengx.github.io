@@ -1,8 +1,8 @@
 /**
  * This file is a modified version of:
  * https://github.com/marmelab/highlight-search-term/blob/main/src/index.js
- * - We return the `nonMatchingElements`
- * - We fixed a bug: `getRangesForSearchTermInElement` got the `node.parentElement`, which is not working if there are multiple text nodes in one element.
+ * - Return non-matching elements even when CSS Custom Highlights are unsupported.
+ * - Match across inline elements, line breaks and nonbreaking spaces.
  *
  * highlight-search-term is published under MIT License.
  *
@@ -44,65 +44,51 @@ const highlightSearchTerm = ({ search, selector, customHighlightName = "search" 
     throw new Error("The selector argument is required");
   }
 
-  if (!CSS.highlights) return; // disable feature on Firefox as it does not support CSS Custom Highlight API
+  const highlights = globalThis.CSS?.highlights;
+  highlights?.delete(customHighlightName);
+  if (!search.trim()) return [];
 
-  // remove previous highlight
-  CSS.highlights.delete(customHighlightName);
-  if (!search) {
-    // nothing to highlight
-    return;
-  }
-  // find all text nodes containing the search term
-  const ranges = [];
+  // Search the whole entry so inline markup (e.g. <sup>8</sup>B) doesn't split a match.
+  // Match whitespace flexibly without changing the original offsets used for highlighting.
+  const literal = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(literal.replace(/\s+/g, "\\s+"), "giu");
   const nonMatchingElements = [];
-  const elements = document.querySelectorAll(selector);
-  Array.from(elements).map((element) => {
-    let match = false;
-    getTextNodesInElementContainingText(element, search).forEach((node) => {
-      // Modified variant of highlight-search-term
-      // We return the non-matching elements in addition.
-      const rangesForSearch = getRangesForSearchTermInNode(node, search);
-      ranges.push(...rangesForSearch);
-      if (rangesForSearch.length > 0) {
-        match = true;
-      }
-    });
-    if (!match) {
+  const ranges = [];
+
+  document.querySelectorAll(selector).forEach((element) => {
+    const text = element.textContent;
+    if (text.search(pattern) === -1) {
       nonMatchingElements.push(element);
+    } else if (highlights) {
+      ranges.push(...getRanges(element, text.matchAll(pattern)));
     }
   });
-  if (ranges.length === 0) return nonMatchingElements; // modified: return `nonMatchingElements`
-  // create a CSS highlight that can be styled with the ::highlight(search) pseudo-element
-  const highlight = new Highlight(...ranges);
-  CSS.highlights.set(customHighlightName, highlight);
-  return nonMatchingElements; // modified: return `nonMatchingElements`
+
+  if (ranges.length) highlights.set(customHighlightName, new Highlight(...ranges));
+  return nonMatchingElements;
 };
 
-const getTextNodesInElementContainingText = (element, text) => {
-  const nodes = [];
+// The matches are ordered. Walk the text nodes once to map each endpoint to the DOM.
+const getRanges = (element, matches) => {
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = walker.nextNode())) {
-    if (node.textContent && node.textContent.toLowerCase().includes(text)) {
-      nodes.push(node);
+  let node = walker.nextNode();
+  let offset = 0;
+  const advanceTo = (index) => {
+    while (offset + node.length <= index) {
+      offset += node.length;
+      node = walker.nextNode();
     }
-  }
-  return nodes;
-};
+  };
 
-// Fix: We changed this function to work on the node directly, rather than on its parent element.
-const getRangesForSearchTermInNode = (node, search) => {
   const ranges = [];
-  const text = (node.textContent ? node.textContent.toLowerCase() : "") || "";
-
-  let start = 0;
-  let index;
-  while ((index = text.indexOf(search, start)) >= 0) {
+  for (const match of matches) {
+    const end = match.index + match[0].length;
     const range = new Range();
-    range.setStart(node, index);
-    range.setEnd(node, index + search.length);
+    advanceTo(match.index);
+    range.setStart(node, match.index - offset);
+    advanceTo(end - 1);
+    range.setEnd(node, end - offset);
     ranges.push(range);
-    start = index + search.length;
   }
   return ranges;
 };

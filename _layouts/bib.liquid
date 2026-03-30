@@ -1,7 +1,8 @@
 ---
 ---
 <div class="row">
-  {% if site.enable_publication_thumbnails %}
+  {% assign thumbnail = entry.preview | default: entry.abbr %}
+  {% if site.enable_publication_thumbnails and thumbnail %}
     <div class="col col-sm-2 abbr">
       {%- if entry.abbr -%}
         {%- if site.data.venues[entry.abbr] -%}
@@ -46,7 +47,7 @@
   {% endif %}
 
   <!-- Entry bib key -->
-  <div id="{{ entry.key }}" class="{% if site.enable_publication_thumbnails %}col-sm-8{% else %}col-sm-10{% endif %}">
+  <div id="{{ entry.key }}" class="col-sm">
     <!-- Title -->
     <div class="title">{{ entry.title }}</div>
     <!-- Author -->
@@ -137,14 +138,18 @@
         </span>
       {% endif %}
       {% if entry.annotation %}
-        <i
-          class="fa-solid fa-circle-info ml-1"
+        <button
+          type="button"
+          class="publication-annotation"
+          aria-label="Author contribution"
+          aria-expanded="false"
           data-toggle="popover"
           data-placement="top"
           data-html="true"
           data-content="{{ entry.annotation | escape }}"
         >
-        </i>
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        </button>
       {% endif %}
     </div>
 
@@ -189,9 +194,25 @@
 
     <!-- Links/Buttons -->
     <div class="links">
+      {% if entry.role %}
+        <span class="publication-label role">{{ entry.role }}</span>
+      {% endif %}
       {% if entry.award %}
         <a class="award btn btn-sm z-depth-0" role="button">
           {%- if entry.award_name %}{{ entry.award_name }}{% else %}Awarded{% endif -%}
+        </a>
+      {% endif %}
+      {% if entry.distinction %}
+        <span class="publication-label distinction">{{ entry.distinction }}</span>
+      {% endif %}
+      {% if entry.highlight %}
+        <a
+          href="{{ entry.highlight }}"
+          class="publication-label highlight-link"
+          target="_blank"
+          role="button"
+        >
+          {%- if entry.highlight_name %}{{ entry.highlight_name }}{% else %}Highlight{% endif -%}
         </a>
       {% endif %}
       {% if entry.abstract %}
