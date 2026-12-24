@@ -1,8 +1,8 @@
 /**
  * This file is a modified version of:
  * https://github.com/marmelab/highlight-search-term/blob/main/src/index.js
- * - We return the `nonMatchingElements`
- * - We fixed a bug: `getRangesForSearchTermInElement` got the `node.parentElement`, which is not working if there are multiple text nodes in one element.
+ * - Return non-matching elements even when CSS Custom Highlights are unsupported.
+ * - Match across inline elements, line breaks and nonbreaking spaces.
  *
  * highlight-search-term is published under MIT License.
  *
@@ -28,4 +28,4 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-const highlightSearchTerm=({search:e,selector:t,customHighlightName:n="search"})=>{if(!t)throw new Error("The selector argument is required");if(!CSS.highlights)return;if(CSS.highlights.delete(n),!e)return;const r=[],o=[],h=document.querySelectorAll(t);if(Array.from(h).map(t=>{let n=!1;getTextNodesInElementContainingText(t,e).forEach(t=>{const o=getRangesForSearchTermInNode(t,e);r.push(...o),o.length>0&&(n=!0)}),n||o.push(t)}),0===r.length)return o;const s=new Highlight(...r);return CSS.highlights.set(n,s),o},getTextNodesInElementContainingText=(e,t)=>{const n=[],r=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let o;for(;o=r.nextNode();)o.textContent&&o.textContent.toLowerCase().includes(t)&&n.push(o);return n},getRangesForSearchTermInNode=(e,t)=>{const n=[],r=(e.textContent?e.textContent.toLowerCase():"")||"";let o,h=0;for(;(o=r.indexOf(t,h))>=0;){const r=new Range;r.setStart(e,o),r.setEnd(e,o+t.length),n.push(r),h=o+t.length}return n};export{highlightSearchTerm};
+const highlightSearchTerm=({search:e,selector:t,customHighlightName:r="search"})=>{if(!t)throw new Error("The selector argument is required");const n=globalThis.CSS?.highlights;if(n?.delete(r),!e.trim())return[];const h=e.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),s=new RegExp(h.replace(/\s+/g,"\\s+"),"giu"),o=[],g=[];return document.querySelectorAll(t).forEach(e=>{const t=e.textContent;-1===t.search(s)?o.push(e):n&&g.push(...getRanges(e,t.matchAll(s)))}),g.length&&n.set(r,new Highlight(...g)),o},getRanges=(e,t)=>{const r=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n=r.nextNode(),h=0;const s=e=>{for(;h+n.length<=e;)h+=n.length,n=r.nextNode()},o=[];for(const e of t){const t=e.index+e[0].length,r=new Range;s(e.index),r.setStart(n,e.index-h),s(t-1),r.setEnd(n,t-h),o.push(r)}return o};export{highlightSearchTerm};
